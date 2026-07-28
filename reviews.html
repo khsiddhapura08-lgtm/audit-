@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Equipment Reviews — AccessGuard</title>
+  <meta name="description" content="Submit and view equipment condition reviews for assistive devices used by disabled students.">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <a href="index.html" class="logo-link">
+        <div class="logo-icon">♿</div>
+        <div class="logo-text-wrap">
+          <div class="logo-name">AccessGuard</div>
+          <div class="logo-tag">ESP · AI · Firebase</div>
+        </div>
+      </a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Navigation</div>
+      <a href="index.html"     class="nav-item"><span class="nav-icon">🏠</span> Home</a>
+      <a href="dashboard.html" class="nav-item"><span class="nav-icon">📡</span> Live Dashboard</a>
+      <a href="reviews.html"   class="nav-item active"><span class="nav-icon">⭐</span> Equipment Reviews</a>
+      <a href="warnings.html"  class="nav-item"><span class="nav-icon">⚠️</span> Warnings & Fines <span class="nav-badge warning-nav-badge">3</span></a>
+      <a href="admin.html"     class="nav-item"><span class="nav-icon">🛡️</span> Admin Panel</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="connection-status">
+        <div class="conn-dot"></div>
+        <span>AccessGuard Active</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <header class="top-header">
+      <div>
+        <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('mobile-open')">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="page-title">Equipment Reviews</div>
+        <div class="page-subtitle">Submit condition reports · AI-powered analysis</div>
+      </div>
+      <div class="header-right">
+        <span class="live-chip"><span class="live-dot"></span>AI ACTIVE</span>
+        <div class="avatar">AG</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+      <div class="grid-2" style="gap:28px;align-items:start">
+
+        <!-- Left: Submit Form -->
+        <div>
+          <div class="card fade-in">
+            <div class="card-header">
+              <div>
+                <div class="card-title">⭐ Submit Equipment Review</div>
+                <div class="text-sm text-muted" style="margin-top:3px">Your review is analyzed by Gemini AI in real-time</div>
+              </div>
+              <span class="badge badge-primary">🤖 AI Powered</span>
+            </div>
+            <div class="card-body">
+              <form id="review-form" onsubmit="handleReviewSubmit(event)">
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">Student ID</label>
+                    <input type="text" class="form-input" id="review-student-id" placeholder="e.g. STU001" value="STU001">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Your Name</label>
+                    <input type="text" class="form-input" id="review-student-name" placeholder="Full name" required value="Rahul Patel">
+                  </div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Select Device</label>
+                  <select class="form-select" id="review-device" required>
+                    <option value="">-- Select your assigned device --</option>
+                    <option value="device_001">♿ Motorized Wheelchair (Rahul Patel)</option>
+                    <option value="device_002">🦻 Digital Hearing Aid (Priya Shah)</option>
+                    <option value="device_003">🦾 Prosthetic Arm Controller (Amit Kumar)</option>
+                    <option value="device_004">📟 Braille Display (Meera Joshi)</option>
+                    <option value="device_005">🚶 Smart Walker (Ravi Sharma)</option>
+                    <option value="device_006">💬 Communication Board (Anjali Singh)</option>
+                  </select>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Overall Rating</label>
+                  <div class="star-rating" id="star-rating-wrap">
+                    <input type="radio" name="rating" id="star5" value="5"><label for="star5" title="Excellent">★</label>
+                    <input type="radio" name="rating" id="star4" value="4"><label for="star4" title="Good">★</label>
+                    <input type="radio" name="rating" id="star3" value="3"><label for="star3" title="Okay">★</label>
+                    <input type="radio" name="rating" id="star2" value="2"><label for="star2" title="Poor">★</label>
+                    <input type="radio" name="rating" id="star1" value="1"><label for="star1" title="Critical">★</label>
+                  </div>
+                  <div class="form-hint">1 star = Critical issue · 5 stars = Excellent condition</div>
+                </div>
+
+                <div class="form-group">
+                  <label class="form-label">Describe Equipment Condition</label>
+                  <textarea class="form-textarea" id="review-text" placeholder="Describe what is working, what isn't, any sounds, physical damage, or difficulties you are experiencing..." required style="min-height:120px"></textarea>
+                  <div class="form-hint">Be as specific as possible — AI uses this to diagnose issues</div>
+                </div>
+
+                <div class="alert alert-info" style="margin-bottom:16px">
+                  <span class="alert-icon">🤖</span>
+                  <span>After submission, Gemini AI will analyze your review + live sensor data to generate a health score and recommended actions. Warnings are created automatically if issues are found.</span>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-full btn-lg" id="submit-review-btn">
+                  🚀 Submit Review & Run AI Analysis
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- AI Result Panel (hidden until submission) -->
+          <div id="review-result-panel" class="hidden" style="display:none;margin-top:16px">
+            <div class="card fade-in">
+              <div class="card-header">
+                <div class="card-title">🤖 AI Analysis Result</div>
+                <span class="badge badge-primary">Just Generated</span>
+              </div>
+              <div class="card-body">
+                <div style="display:flex;align-items:center;gap:20px;margin-bottom:20px">
+                  <div id="ai-review-score" class="ai-score good" style="font-size:52px">--</div>
+                  <div>
+                    <div class="text-sm text-muted">Health Score</div>
+                    <div style="margin:6px 0">
+                      <span class="badge badge-warning" id="ai-review-urgency">ANALYZING</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="progress-bar mb-md" id="ai-review-progress-wrap">
+                  <div class="progress-fill warning" style="width:0%" id="ai-review-progress"></div>
+                </div>
+                <div class="ai-card mb-md">
+                  <div class="ai-header">
+                    <span class="ai-badge"><span class="ai-badge-icon">✨</span> Gemini Analysis</span>
+                  </div>
+                  <p class="ai-text" id="ai-review-summary">Analyzing...</p>
+                </div>
+                <div class="text-sm text-muted mb-sm" style="text-transform:uppercase;letter-spacing:0.5px">Recommended Actions</div>
+                <ul id="ai-review-actions" style="list-style:none;padding:0"></ul>
+                <div style="display:flex;gap:8px;margin-top:16px">
+                  <a href="warnings.html" class="btn btn-warning btn-sm">⚠️ View Warnings</a>
+                  <a href="dashboard.html" class="btn btn-secondary btn-sm">📡 Dashboard</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Reviews Feed -->
+        <div>
+          <div class="section-header mb-md fade-in-1">
+            <div>
+              <div class="section-title">Recent Reviews</div>
+              <div class="section-subtitle" id="reviews-count">Loading...</div>
+            </div>
+            <div style="display:flex;gap:8px">
+              <div class="search-wrap">
+                <span class="search-icon">🔍</span>
+                <input type="text" class="search-input" id="search-reviews" placeholder="Search..." oninput="filterReviews(this.value)" style="min-width:160px">
+              </div>
+              <select class="form-select" id="filter-urgency" style="width:auto;padding:9px 36px 9px 12px" onchange="filterReviewsByUrgency(this.value)">
+                <option value="all">All</option>
+                <option value="CRITICAL">Critical</option>
+                <option value="HIGH">High</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="LOW">Low</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="reviews-list" class="fade-in-2">
+            <div style="display:flex;align-items:center;justify-content:center;padding:40px;gap:12px;color:var(--text-muted)">
+              <div class="spinner"></div> Loading reviews...
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Toast -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<script src="js/firebase-config.js"></script>
+<script src="js/ai-engine.js"></script>
+<script src="js/simulator.js"></script>
+<script src="js/esp-monitor.js"></script>
+<script src="js/warnings.js"></script>
+<script src="js/reviews.js"></script>
+
+<script>
+  let cachedReviews = [];
+
+  // Show AI result panel
+  const resultPanel = document.getElementById('review-result-panel');
+
+  // Override to show panel
+  const origHandleSubmit = handleReviewSubmit;
+
+  // Load reviews on init
+  window.addEventListener('load', async () => {
+    startSimulator(); // get device data
+    cachedReviews = await loadReviews({ limit: 20 });
+    renderReviews(cachedReviews);
+    document.getElementById('reviews-count').textContent = cachedReviews.length + ' reviews found';
+    updateWarningBadge();
+  });
+
+  // Show result panel after submission
+  const origSubmit = handleReviewSubmit;
+  window.handleReviewSubmit = async function(e) {
+    await origSubmit(e);
+    resultPanel.style.display = 'block';
+    resultPanel.style.animation = 'fadeInUp 0.4s ease forwards';
+
+    // Update score display color
+    const score = parseInt(document.getElementById('ai-review-score').textContent);
+    const scoreEl = document.getElementById('ai-review-score');
+    const progressEl = document.getElementById('ai-review-progress');
+    const cls = score >= 70 ? 'good' : score >= 40 ? 'warning' : 'critical';
+    scoreEl.className = 'ai-score ' + cls;
+    progressEl.className = 'progress-fill ' + cls;
+    progressEl.style.width = score + '%';
+  };
+
+  function filterReviews(query) {
+    const q = query.toLowerCase();
+    const filtered = cachedReviews.filter(r =>
+      (r.studentName || '').toLowerCase().includes(q) ||
+      (r.deviceName  || '').toLowerCase().includes(q) ||
+      (r.reviewText  || '').toLowerCase().includes(q)
+    );
+    renderReviews(filtered);
+  }
+
+  function filterReviewsByUrgency(urgency) {
+    if (urgency === 'all') { renderReviews(cachedReviews); return; }
+    renderReviews(cachedReviews.filter(r => r.aiUrgency === urgency));
+  }
+</script>
+</body>
+</html>

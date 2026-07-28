@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Warnings & Fines — AccessGuard</title>
+  <meta name="description" content="View and manage equipment warnings and authority fines for assistive device failures.">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <a href="index.html" class="logo-link">
+        <div class="logo-icon">♿</div>
+        <div class="logo-text-wrap">
+          <div class="logo-name">AccessGuard</div>
+          <div class="logo-tag">ESP · AI · Firebase</div>
+        </div>
+      </a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Navigation</div>
+      <a href="index.html"     class="nav-item"><span class="nav-icon">🏠</span> Home</a>
+      <a href="dashboard.html" class="nav-item"><span class="nav-icon">📡</span> Live Dashboard</a>
+      <a href="reviews.html"   class="nav-item"><span class="nav-icon">⭐</span> Equipment Reviews</a>
+      <a href="warnings.html"  class="nav-item active"><span class="nav-icon">⚠️</span> Warnings & Fines <span class="nav-badge warning-nav-badge">3</span></a>
+      <a href="admin.html"     class="nav-item"><span class="nav-icon">🛡️</span> Admin Panel</a>
+    </div>
+    <div class="sidebar-footer">
+      <div class="connection-status">
+        <div class="conn-dot"></div>
+        <span>AccessGuard Active</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <header class="top-header">
+      <div>
+        <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('mobile-open')">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="page-title">Warnings & Fines</div>
+        <div class="page-subtitle">Auto-escalation after 3 days · ₹500 per violation</div>
+      </div>
+      <div class="header-right">
+        <button class="btn btn-danger btn-sm" onclick="checkWarningEscalations().then(loadAndRenderWarnings)">🔄 Check Escalations</button>
+        <div class="avatar">AG</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- Stats Row -->
+      <div class="stats-grid mb-lg fade-in">
+        <div class="stat-card warning">
+          <div class="stat-icon">⚠️</div>
+          <div class="stat-value" id="stat-warnings">—</div>
+          <div class="stat-label">Active Warnings</div>
+        </div>
+        <div class="stat-card critical">
+          <div class="stat-icon">💰</div>
+          <div class="stat-value" id="stat-fines">—</div>
+          <div class="stat-label">Pending Fines</div>
+        </div>
+        <div class="stat-card critical">
+          <div class="stat-icon">🧾</div>
+          <div class="stat-value" id="stat-fines-amount">—</div>
+          <div class="stat-label">Total Fine Amount</div>
+        </div>
+        <div class="stat-card good">
+          <div class="stat-icon">✅</div>
+          <div class="stat-value" id="stat-resolved">—</div>
+          <div class="stat-label">Resolved Today</div>
+        </div>
+      </div>
+
+      <!-- Escalation Info -->
+      <div class="alert alert-warning mb-lg fade-in-1">
+        <span class="alert-icon">⏰</span>
+        <div>
+          <strong>Auto-Escalation Policy:</strong> Any unresolved warning older than <strong>3 days</strong> is automatically escalated to a ₹500 fine. Authorities are notified immediately. Use "Check Escalations" to process pending escalations now.
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs fade-in-2" id="warn-tabs">
+        <button class="tab active" id="tab-warnings" onclick="switchTab('warnings')">⚠️ Active Warnings (<span id="warn-count">0</span>)</button>
+        <button class="tab" id="tab-fines"    onclick="switchTab('fines')">💰 Pending Fines (<span id="fine-count">0</span>)</button>
+        <button class="tab" id="tab-resolved" onclick="switchTab('resolved')">✅ Resolved</button>
+      </div>
+
+      <!-- Warnings Tab -->
+      <div id="content-warnings" class="fade-in-3">
+        <div id="warnings-list">
+          <div style="display:flex;align-items:center;justify-content:center;padding:40px;gap:12px;color:var(--text-muted)">
+            <div class="spinner"></div> Loading warnings...
+          </div>
+        </div>
+      </div>
+
+      <!-- Fines Tab -->
+      <div id="content-fines" style="display:none">
+        <div id="fines-list">
+          <div style="display:flex;align-items:center;justify-content:center;padding:40px;gap:12px;color:var(--text-muted)">
+            <div class="spinner"></div> Loading fines...
+          </div>
+        </div>
+      </div>
+
+      <!-- Resolved Tab -->
+      <div id="content-resolved" style="display:none">
+        <div id="resolved-list">
+          <div style="display:flex;align-items:center;justify-content:center;padding:40px;gap:12px;color:var(--text-muted)">
+            <div class="spinner"></div> Loading resolved items...
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Warning Letter Modal -->
+<div class="modal-overlay" id="letter-modal" onclick="if(event.target===this)closeModal('letter-modal')">
+  <div class="modal" style="max-width:640px">
+    <div class="modal-header">
+      <div class="modal-title" id="letter-title">Warning Notice</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-secondary btn-sm" onclick="printLetter()">🖨️ Print</button>
+        <button class="modal-close" onclick="closeModal('letter-modal')">✕</button>
+      </div>
+    </div>
+    <div id="letter-body" style="max-height:60vh;overflow-y:auto"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<script src="js/firebase-config.js"></script>
+<script src="js/ai-engine.js"></script>
+<script src="js/simulator.js"></script>
+<script src="js/esp-monitor.js"></script>
+<script src="js/warnings.js"></script>
+
+<script>
+  let currentTab = 'warnings';
+
+  function switchTab(tab) {
+    currentTab = tab;
+    ['warnings','fines','resolved'].forEach(t => {
+      document.getElementById('content-' + t).style.display = t === tab ? 'block' : 'none';
+      document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+    });
+  }
+
+  function openModal(id)  { document.getElementById(id)?.classList.add('active'); }
+  function closeModal(id) { document.getElementById(id)?.classList.remove('active'); }
+
+  function printLetter() {
+    const title   = document.getElementById('letter-title').textContent;
+    const body    = document.getElementById('letter-body').innerHTML;
+    const win     = window.open('', '_blank');
+    win.document.write(`<!DOCTYPE html><html><head><title>${title}</title>
+      <style>body{font-family:serif;padding:40px;line-height:1.8;color:#000;background:#fff}</style>
+      </head><body><h1>${title}</h1>${body}</body></html>`);
+    win.document.close();
+    win.print();
+  }
+
+  // Load on init
+  window.addEventListener('load', async () => {
+    await checkWarningEscalations();
+    const [warnings, fines, resolved] = await Promise.all([
+      loadWarnings(false),
+      loadFines(false),
+      loadWarnings(true),
+    ]);
+
+    renderWarnings(warnings, 'warnings-list');
+    renderFines(fines, 'fines-list');
+    renderWarnings(resolved.filter(w => w.resolved), 'resolved-list');
+
+    document.getElementById('warn-count').textContent = warnings.length;
+    document.getElementById('fine-count').textContent = fines.length;
+    document.getElementById('stat-warnings').textContent = warnings.length;
+    document.getElementById('stat-fines').textContent = fines.length;
+    document.getElementById('stat-fines-amount').textContent = '₹' + fines.reduce((s,f) => s + (f.amount||0), 0).toLocaleString('en-IN');
+    document.getElementById('stat-resolved').textContent = resolved.filter(w => w.resolved).length;
+
+    updateWarningBadge();
+  });
+
+  // Override loadAndRenderWarnings for this page
+  window.loadAndRenderWarnings = async () => {
+    const [warnings, fines, resolved] = await Promise.all([
+      loadWarnings(false),
+      loadFines(false),
+      loadWarnings(true),
+    ]);
+    renderWarnings(warnings, 'warnings-list');
+    renderFines(fines, 'fines-list');
+    renderWarnings(resolved.filter(w => w.resolved), 'resolved-list');
+    document.getElementById('warn-count').textContent = warnings.length;
+    document.getElementById('fine-count').textContent = fines.length;
+    document.getElementById('stat-warnings').textContent = warnings.length;
+    document.getElementById('stat-fines').textContent = fines.length;
+    document.getElementById('stat-fines-amount').textContent = '₹' + fines.reduce((s,f) => s + (f.amount||0), 0).toLocaleString('en-IN');
+    document.getElementById('stat-resolved').textContent = resolved.filter(w => w.resolved).length;
+  };
+</script>
+</body>
+</html>

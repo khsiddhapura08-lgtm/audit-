@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Panel — AccessGuard</title>
+  <meta name="description" content="Authority admin panel for managing student devices, warnings, fines, and reports.">
+  <link rel="stylesheet" href="css/main.css">
+  <style>
+    .admin-overview { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px; }
+    .kpi-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 18px 20px;
+      text-align: center; transition: var(--transition);
+    }
+    .kpi-card:hover { transform: translateY(-2px); border-color: rgba(99,102,241,0.25); }
+    .kpi-icon { font-size: 28px; margin-bottom: 8px; }
+    .kpi-value { font-family: 'Space Grotesk',sans-serif; font-size: 28px; font-weight: 800; color: var(--text-primary); }
+    .kpi-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+
+    .student-row { cursor: pointer; }
+    .student-avatar {
+      width: 32px; height: 32px; border-radius: 50%;
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700; color: white;
+      background: linear-gradient(135deg, var(--accent), var(--accent-light));
+    }
+
+    .report-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius-lg); padding: 20px;
+      display: flex; align-items: center; gap: 16px;
+      transition: var(--transition); cursor: pointer;
+    }
+    .report-card:hover { border-color: var(--accent); background: var(--bg-card-hover); }
+    .report-icon { font-size: 28px; width: 52px; height: 52px; background: var(--accent-subtle); border-radius: var(--radius-md); display: flex; align-items: center; justify-content: center; }
+  </style>
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <a href="index.html" class="logo-link">
+        <div class="logo-icon">♿</div>
+        <div class="logo-text-wrap">
+          <div class="logo-name">AccessGuard</div>
+          <div class="logo-tag">ESP · AI · Firebase</div>
+        </div>
+      </a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Navigation</div>
+      <a href="index.html"     class="nav-item"><span class="nav-icon">🏠</span> Home</a>
+      <a href="dashboard.html" class="nav-item"><span class="nav-icon">📡</span> Live Dashboard</a>
+      <a href="reviews.html"   class="nav-item"><span class="nav-icon">⭐</span> Equipment Reviews</a>
+      <a href="warnings.html"  class="nav-item"><span class="nav-icon">⚠️</span> Warnings & Fines <span class="nav-badge warning-nav-badge">3</span></a>
+      <a href="admin.html"     class="nav-item active"><span class="nav-icon">🛡️</span> Admin Panel</a>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Admin Actions</div>
+      <button class="nav-item" style="width:100%;border:none;cursor:pointer;text-align:left" onclick="exportCSV()">
+        <span class="nav-icon">📥</span> Export CSV Report
+      </button>
+      <button class="nav-item" style="width:100%;border:none;cursor:pointer;text-align:left" onclick="runFullAudit()">
+        <span class="nav-icon">🔍</span> Run Full AI Audit
+      </button>
+    </div>
+    <div class="sidebar-footer">
+      <div class="connection-status">
+        <div class="conn-dot"></div>
+        <span>Admin Mode Active</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <header class="top-header">
+      <div>
+        <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('mobile-open')">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="page-title">🛡️ Authority Admin Panel</div>
+        <div class="page-subtitle">Manage students, devices, warnings and generate reports</div>
+      </div>
+      <div class="header-right">
+        <button class="btn btn-primary btn-sm" onclick="openModal('add-student-modal')">+ Add Student</button>
+        <button class="btn btn-secondary btn-sm" onclick="exportCSV()">📥 Export</button>
+        <div class="avatar" style="background:linear-gradient(135deg,#ef4444,#f87171)">A</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- KPI Overview -->
+      <div class="admin-overview fade-in">
+        <div class="kpi-card">
+          <div class="kpi-icon">👥</div>
+          <div class="kpi-value" id="kpi-students">6</div>
+          <div class="kpi-label">Total Students</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">📡</div>
+          <div class="kpi-value" id="kpi-devices">6</div>
+          <div class="kpi-label">Active Devices</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">⚠️</div>
+          <div class="kpi-value" id="kpi-warnings">3</div>
+          <div class="kpi-label">Open Warnings</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">💰</div>
+          <div class="kpi-value" id="kpi-fines">1</div>
+          <div class="kpi-label">Pending Fines</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">🧾</div>
+          <div class="kpi-value" id="kpi-amount">₹500</div>
+          <div class="kpi-label">Total Fine Amount</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon">🤖</div>
+          <div class="kpi-value" id="kpi-ai-score">64</div>
+          <div class="kpi-label">Avg. AI Health Score</div>
+        </div>
+      </div>
+
+      <!-- AI System Health Audit Banner -->
+      <div id="audit-banner" class="alert alert-info mb-lg fade-in-1" style="display:none">
+        <span class="alert-icon">🤖</span>
+        <div id="audit-text">Running full AI audit...</div>
+      </div>
+
+      <div class="grid-2" style="align-items:start;gap:24px">
+
+        <!-- Student Device Table -->
+        <div class="fade-in-2">
+          <div class="section-header mb-md">
+            <div>
+              <div class="section-title">Student Device Registry</div>
+              <div class="section-subtitle">All enrolled students and assigned equipment</div>
+            </div>
+            <div class="search-wrap">
+              <span class="search-icon">🔍</span>
+              <input type="text" class="search-input" placeholder="Search students..." oninput="filterStudents(this.value)" style="min-width:160px">
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table id="students-table">
+              <thead>
+                <tr>
+                  <th>Student</th>
+                  <th>Device</th>
+                  <th>Status</th>
+                  <th>Score</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="students-tbody">
+                <!-- Populated by JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Right Column -->
+        <div>
+          <!-- Recent Activity Timeline -->
+          <div class="card mb-md fade-in-3">
+            <div class="card-header">
+              <div class="card-title">📋 Recent Activity</div>
+              <span class="badge badge-primary">Live</span>
+            </div>
+            <div class="card-body">
+              <div class="timeline" id="activity-timeline">
+                <div class="timeline-item">
+                  <div class="timeline-dot critical"></div>
+                  <div class="timeline-date">2 hours ago</div>
+                  <div class="timeline-content">Fine issued for Priya Shah — Hearing Aid critical failure (₹500)</div>
+                </div>
+                <div class="timeline-item">
+                  <div class="timeline-dot warning"></div>
+                  <div class="timeline-date">1 day ago</div>
+                  <div class="timeline-content">Warning raised for Amit Kumar — Prosthetic Arm offline</div>
+                </div>
+                <div class="timeline-item">
+                  <div class="timeline-dot warning"></div>
+                  <div class="timeline-date">2 days ago</div>
+                  <div class="timeline-content">Warning raised for Anjali Singh — Communication Board low battery</div>
+                </div>
+                <div class="timeline-item">
+                  <div class="timeline-dot good"></div>
+                  <div class="timeline-date">3 days ago</div>
+                  <div class="timeline-content">AI Audit run — 6 devices scanned, 3 issues found</div>
+                </div>
+                <div class="timeline-item">
+                  <div class="timeline-dot"></div>
+                  <div class="timeline-date">5 days ago</div>
+                  <div class="timeline-content">Student Meera Joshi submitted review — Score 95/100 ✅</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Reports -->
+          <div class="section-title mb-md fade-in-4">Quick Reports</div>
+          <div style="display:flex;flex-direction:column;gap:10px" class="fade-in-4">
+            <div class="report-card" onclick="exportCSV()">
+              <div class="report-icon">📊</div>
+              <div>
+                <div style="font-weight:600;font-size:14px">Full Device Health Report</div>
+                <div class="text-sm text-muted">All devices, scores, and recommendations</div>
+              </div>
+              <div style="margin-left:auto" class="text-muted">→</div>
+            </div>
+            <div class="report-card" onclick="window.location.href='warnings.html'">
+              <div class="report-icon">⚠️</div>
+              <div>
+                <div style="font-weight:600;font-size:14px">Warnings & Fines Report</div>
+                <div class="text-sm text-muted">Active warnings, pending fines, overdue items</div>
+              </div>
+              <div style="margin-left:auto" class="text-muted">→</div>
+            </div>
+            <div class="report-card" onclick="runFullAudit()">
+              <div class="report-icon">🤖</div>
+              <div>
+                <div style="font-weight:600;font-size:14px">AI Diagnostic Audit</div>
+                <div class="text-sm text-muted">Run Gemini analysis on all 6 devices</div>
+              </div>
+              <div style="margin-left:auto" class="text-muted">→</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal-overlay" id="add-student-modal" onclick="if(event.target===this)closeModal('add-student-modal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">+ Add New Student</div>
+      <button class="modal-close" onclick="closeModal('add-student-modal')">✕</button>
+    </div>
+    <form onsubmit="addStudent(event)">
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Student ID</label>
+          <input class="form-input" id="new-student-id" placeholder="e.g. STU007" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input class="form-input" id="new-student-name" placeholder="Full name" required>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Assign Device</label>
+        <select class="form-select" id="new-student-device">
+          <option value="device_001">♿ Motorized Wheelchair</option>
+          <option value="device_002">🦻 Digital Hearing Aid</option>
+          <option value="device_003">🦾 Prosthetic Arm Controller</option>
+          <option value="device_004">📟 Braille Display</option>
+          <option value="device_005">🚶 Smart Walker</option>
+          <option value="device_006">💬 Communication Board</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Contact Number</label>
+          <input class="form-input" id="new-student-contact" placeholder="+91 XXXXXXXXXX">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Grade / Class</label>
+          <input class="form-input" id="new-student-grade" placeholder="e.g. Grade 11">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Location / Room</label>
+        <input class="form-input" id="new-student-location" placeholder="e.g. Block A, Room 105">
+      </div>
+      <button type="submit" class="btn btn-primary w-full">✅ Add Student</button>
+    </form>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<script src="js/firebase-config.js"></script>
+<script src="js/ai-engine.js"></script>
+<script src="js/simulator.js"></script>
+<script src="js/esp-monitor.js"></script>
+<script src="js/warnings.js"></script>
+
+<script>
+  function openModal(id)  { document.getElementById(id)?.classList.add('active'); }
+  function closeModal(id) { document.getElementById(id)?.classList.remove('active'); }
+
+  const DEMO_STUDENTS = [
+    { id:'STU001', name:'Rahul Patel',  device:'device_001', deviceName:'Motorized Wheelchair',     status:'good',     score:72, grade:'Grade 11', contact:'+91 9812345678', location:'Block A, Room 104' },
+    { id:'STU002', name:'Priya Shah',   device:'device_002', deviceName:'Digital Hearing Aid',      status:'critical', score:28, grade:'Grade 10', contact:'+91 9823456789', location:'Block B, Room 207' },
+    { id:'STU003', name:'Amit Kumar',   device:'device_003', deviceName:'Prosthetic Arm Controller',status:'critical', score:12, grade:'Grade 12', contact:'+91 9834567890', location:'Block C, Room 312' },
+    { id:'STU004', name:'Meera Joshi',  device:'device_004', deviceName:'Braille Display',          status:'good',     score:95, grade:'Grade 9',  contact:'+91 9845678901', location:'Block A, Room 201' },
+    { id:'STU005', name:'Ravi Sharma',  device:'device_005', deviceName:'Smart Walker',             status:'good',     score:78, grade:'Grade 11', contact:'+91 9856789012', location:'Block D, Room 108' },
+    { id:'STU006', name:'Anjali Singh', device:'device_006', deviceName:'Communication Board',      status:'warning',  score:42, grade:'Grade 10', contact:'+91 9867890123', location:'Block B, Room 115' },
+  ];
+
+  let studentsData = [...DEMO_STUDENTS];
+
+  function renderStudentsTable(data) {
+    const tbody = document.getElementById('students-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = data.map(s => {
+      const initials = s.name.split(' ').map(w=>w[0]).join('').toUpperCase();
+      const scoreClass = s.score >= 70 ? 'good' : s.score >= 40 ? 'warning' : 'critical';
+      return `<tr class="student-row" onclick="viewStudent('${s.id}')">
+        <td>
+          <div style="display:flex;align-items:center;gap:10px">
+            <div class="student-avatar">${initials}</div>
+            <div>
+              <div style="font-weight:600;font-size:13px;color:var(--text-primary)">${s.name}</div>
+              <div class="text-sm text-muted">${s.id} · ${s.grade}</div>
+            </div>
+          </div>
+        </td>
+        <td>
+          <div style="font-size:12px;font-weight:500">${s.deviceName}</div>
+          <div class="text-sm text-muted">${s.location}</div>
+        </td>
+        <td><span class="badge badge-${s.status === 'critical' ? 'critical' : s.status === 'warning' ? 'warning' : 'good'}">${s.status.toUpperCase()}</span></td>
+        <td>
+          <div style="display:flex;align-items:center;gap:8px">
+            <span style="font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:15px;color:var(--${scoreClass})">${s.score}</span>
+            <div class="progress-bar" style="flex:1;min-width:50px"><div class="progress-fill ${scoreClass}" style="width:${s.score}%"></div></div>
+          </div>
+        </td>
+        <td>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-sm btn-secondary" onclick="event.stopPropagation();window.location.href='dashboard.html'">📡</button>
+            <button class="btn btn-sm btn-warning" onclick="event.stopPropagation();window.location.href='warnings.html'">⚠️</button>
+          </div>
+        </td>
+      </tr>`;
+    }).join('');
+  }
+
+  function filterStudents(query) {
+    const q = query.toLowerCase();
+    renderStudentsTable(studentsData.filter(s =>
+      s.name.toLowerCase().includes(q) || s.id.toLowerCase().includes(q) || s.deviceName.toLowerCase().includes(q)
+    ));
+  }
+
+  function viewStudent(id) {
+    const s = studentsData.find(x => x.id === id);
+    if (!s) return;
+    showToast(`👤 ${s.name} — ${s.deviceName} — Score: ${s.score}/100`, 'info', 5000);
+  }
+
+  async function addStudent(e) {
+    e.preventDefault();
+    const newStudent = {
+      id:         document.getElementById('new-student-id').value,
+      name:       document.getElementById('new-student-name').value,
+      device:     document.getElementById('new-student-device').value,
+      deviceName: document.getElementById('new-student-device').options[document.getElementById('new-student-device').selectedIndex].text.replace(/^[^\s]+ /, ''),
+      status:     'good', score: 85,
+      grade:      document.getElementById('new-student-grade').value,
+      contact:    document.getElementById('new-student-contact').value,
+      location:   document.getElementById('new-student-location').value,
+    };
+    studentsData.unshift(newStudent);
+    renderStudentsTable(studentsData);
+    document.getElementById('kpi-students').textContent = studentsData.length;
+    closeModal('add-student-modal');
+    showToast('✅ Student added successfully!', 'good');
+
+    try {
+      await firestoreDB.collection(COL.STUDENTS).doc(newStudent.id).set({
+        name: newStudent.name, deviceId: newStudent.device, deviceName: newStudent.deviceName,
+        grade: newStudent.grade, contact: newStudent.contact, location: newStudent.location,
+        createdAt: firebase.firestore.FieldValue.serverTimestamp(),
+      });
+    } catch {}
+  }
+
+  async function runFullAudit() {
+    const banner = document.getElementById('audit-banner');
+    const text   = document.getElementById('audit-text');
+    banner.style.display = 'flex';
+    banner.className = 'alert alert-info mb-lg';
+    text.textContent  = '🤖 Running Gemini AI audit on all devices...';
+    showToast('🤖 Full AI Audit started...', 'info');
+
+    startSimulator();
+    await new Promise(r => setTimeout(r, 1500));
+
+    const devices = getLocalDeviceStates();
+    let totalScore = 0; let critical = 0;
+
+    for (const dev of devices) {
+      const result = await analyzeDevice(dev);
+      totalScore += result.healthScore;
+      if (result.requiresMaintenance) critical++;
+    }
+
+    const avgScore = Math.round(totalScore / devices.length);
+    document.getElementById('kpi-ai-score').textContent = avgScore;
+
+    banner.className = `alert ${avgScore < 50 ? 'alert-critical' : avgScore < 70 ? 'alert-warning' : 'alert-good'} mb-lg`;
+    text.innerHTML = `✅ AI Audit Complete — Average Health Score: <strong>${avgScore}/100</strong> · ${critical} device(s) require immediate attention.`;
+    showToast(`✅ Audit done — Avg score: ${avgScore}/100`, avgScore < 50 ? 'critical' : 'good', 6000);
+    stopSimulator();
+  }
+
+  function exportCSV() {
+    const rows = [
+      ['Student ID', 'Name', 'Grade', 'Contact', 'Device', 'Location', 'Status', 'AI Score'],
+      ...studentsData.map(s => [s.id, s.name, s.grade, s.contact, s.deviceName, s.location, s.status, s.score])
+    ];
+    const csv = rows.map(r => r.map(c => `"${c}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href     = url;
+    a.download = `AccessGuard_Report_${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('📥 CSV report downloaded!', 'good');
+  }
+
+  // Init
+  window.addEventListener('load', async () => {
+    renderStudentsTable(studentsData);
+    updateWarningBadge();
+
+    // Load Firestore students if available
+    try {
+      const snap = await firestoreDB.collection(COL.STUDENTS).limit(20).get();
+      if (!snap.empty) {
+        // Could merge with demo data
+      }
+    } catch {}
+
+    // Load warning counts
+    try {
+      const [w, f] = await Promise.all([loadWarnings(false), loadFines(false)]);
+      document.getElementById('kpi-warnings').textContent = w.length;
+      document.getElementById('kpi-fines').textContent    = f.length;
+      document.getElementById('kpi-amount').textContent   = '₹' + f.reduce((s,x)=>s+(x.amount||0),0).toLocaleString('en-IN');
+    } catch {}
+  });
+</script>
+</body>
+</html>

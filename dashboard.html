@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live Dashboard — AccessGuard</title>
+  <meta name="description" content="Real-time ESP32 device monitoring dashboard for assistive equipment used by disabled students.">
+  <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+<div class="app-layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <a href="index.html" class="logo-link">
+        <div class="logo-icon">♿</div>
+        <div class="logo-text-wrap">
+          <div class="logo-name">AccessGuard</div>
+          <div class="logo-tag">ESP · AI · Firebase</div>
+        </div>
+      </a>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Navigation</div>
+      <a href="index.html"     class="nav-item"><span class="nav-icon">🏠</span> Home</a>
+      <a href="dashboard.html" class="nav-item active"><span class="nav-icon">📡</span> Live Dashboard</a>
+      <a href="reviews.html"   class="nav-item"><span class="nav-icon">⭐</span> Equipment Reviews</a>
+      <a href="warnings.html"  class="nav-item"><span class="nav-icon">⚠️</span> Warnings & Fines <span class="nav-badge warning-nav-badge">3</span></a>
+      <a href="admin.html"     class="nav-item"><span class="nav-icon">🛡️</span> Admin Panel</a>
+    </div>
+
+    <div class="sidebar-section">
+      <div class="sidebar-section-label">Simulator</div>
+      <button id="sim-toggle-btn" class="nav-item" style="width:100%;border:none;cursor:pointer;background:var(--accent-subtle);color:var(--accent-light);border:1px solid rgba(99,102,241,0.2)" onclick="toggleSimulator()">
+        <span class="nav-icon">▶️</span> <span id="sim-btn-text">Start Simulator</span>
+      </button>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="connection-status">
+        <div class="conn-dot" id="conn-dot"></div>
+        <span id="conn-label">Connecting...</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main-content">
+    <header class="top-header">
+      <div>
+        <button class="hamburger" onclick="document.getElementById('sidebar').classList.toggle('mobile-open')">
+          <span></span><span></span><span></span>
+        </button>
+        <div class="page-title">Live ESP Dashboard</div>
+        <div class="page-subtitle">Real-time device health monitoring</div>
+      </div>
+      <div class="header-right">
+        <span class="live-chip"><span class="live-dot"></span> LIVE</span>
+        <button class="btn btn-primary btn-sm" onclick="toggleSimulator()" id="header-sim-btn">▶ Start Simulator</button>
+        <div class="avatar">AG</div>
+      </div>
+    </header>
+
+    <div class="page-content">
+
+      <!-- Stats Row -->
+      <div class="stats-grid mb-lg fade-in">
+        <div class="stat-card primary">
+          <div class="stat-icon">📡</div>
+          <div class="stat-value" id="stat-total">0</div>
+          <div class="stat-label">Total Devices</div>
+        </div>
+        <div class="stat-card good">
+          <div class="stat-icon">✅</div>
+          <div class="stat-value" id="stat-good">0</div>
+          <div class="stat-label">Healthy</div>
+        </div>
+        <div class="stat-card warning">
+          <div class="stat-icon">⚠️</div>
+          <div class="stat-value" id="stat-warning">0</div>
+          <div class="stat-label">Warning</div>
+        </div>
+        <div class="stat-card critical">
+          <div class="stat-icon">🚨</div>
+          <div class="stat-value" id="stat-critical">0</div>
+          <div class="stat-label">Critical / Offline</div>
+        </div>
+      </div>
+
+      <!-- Controls -->
+      <div class="section-header mb-md fade-in-1">
+        <div>
+          <div class="section-title">Device Grid</div>
+          <div class="section-subtitle">Click a device for details · ESP data updates every 3s</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <div class="search-wrap">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="search-input" id="search-devices" placeholder="Search devices..." oninput="renderDeviceCards(currentDeviceData)">
+          </div>
+          <select class="form-select" id="filter-status" style="width:auto;padding:9px 36px 9px 12px" onchange="renderDeviceCards(currentDeviceData)">
+            <option value="all">All Status</option>
+            <option value="good">Good</option>
+            <option value="warning">Warning</option>
+            <option value="critical">Critical</option>
+            <option value="offline">Offline</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Devices Grid -->
+      <div class="devices-grid" id="devices-grid">
+        <div class="empty-state" style="grid-column:1/-1">
+          <div class="empty-icon">📡</div>
+          <div class="empty-title">Waiting for devices...</div>
+          <div class="empty-desc">Click <strong>Start Simulator</strong> to load demo ESP data, or connect real hardware</div>
+        </div>
+      </div>
+
+      <!-- Last Updated -->
+      <div style="text-align:right;margin-top:16px" class="fade-in-2">
+        <span class="text-sm text-muted">Last updated: <span id="last-updated">—</span></span>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Device Detail Modal -->
+<div class="modal-overlay" id="device-modal" onclick="if(event.target===this)closeModal('device-modal')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="device-modal-title">Device Details</div>
+      <button class="modal-close" onclick="closeModal('device-modal')">✕</button>
+    </div>
+    <div id="device-modal-body"></div>
+  </div>
+</div>
+
+<!-- AI Result Modal -->
+<div class="modal-overlay" id="ai-modal" onclick="if(event.target===this)closeModal('ai-modal')">
+  <div class="modal" style="max-width:580px">
+    <div class="modal-header">
+      <div class="modal-title" id="ai-modal-title">AI Diagnosis</div>
+      <button class="modal-close" onclick="closeModal('ai-modal')">✕</button>
+    </div>
+    <div id="ai-modal-body"></div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+
+<!-- App Scripts -->
+<script src="js/firebase-config.js"></script>
+<script src="js/ai-engine.js"></script>
+<script src="js/simulator.js"></script>
+<script src="js/esp-monitor.js"></script>
+<script src="js/warnings.js"></script>
+
+<script>
+  // Init
+  let simRunning = false;
+
+  function toggleSimulator() {
+    simRunning = !simRunning;
+    const btn  = document.getElementById('sim-toggle-btn');
+    const hdr  = document.getElementById('header-sim-btn');
+    const txt  = document.getElementById('sim-btn-text');
+
+    if (simRunning) {
+      startSimulator();
+      txt.textContent  = 'Stop Simulator';
+      hdr.textContent  = '⏹ Stop Simulator';
+      hdr.classList.add('btn-danger');
+      hdr.classList.remove('btn-primary');
+    } else {
+      stopSimulator();
+      txt.textContent  = 'Start Simulator';
+      hdr.textContent  = '▶ Start Simulator';
+      hdr.classList.add('btn-primary');
+      hdr.classList.remove('btn-danger');
+    }
+  }
+
+  // Start monitor
+  startESPMonitor((devices) => {
+    renderDeviceCards(devices);
+    updateSummaryStats(devices);
+    document.getElementById('last-updated').textContent = new Date().toLocaleTimeString('en-IN');
+    document.getElementById('conn-dot').className = 'conn-dot';
+    document.getElementById('conn-label').textContent = 'Firebase Connected';
+  });
+
+  // Auto-start simulator for demo
+  setTimeout(() => {
+    toggleSimulator();
+    seedStudents();
+    checkWarningEscalations();
+    updateWarningBadge();
+  }, 800);
+</script>
+</body>
+</html>
